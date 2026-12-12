@@ -69,61 +69,61 @@ jobs:
             ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}
             ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.ref_name }}
 
-  # JOB 3: Deploy Application on Self-hosted Runner
-  deploy:
-    name: Deploy Spring Boot Application
-    runs-on: [self-hosted, Linux, X64]
-    needs: docker-build-push
+#   # JOB 3: Deploy Application on Self-hosted Runner
+#   deploy:
+#     name: Deploy Spring Boot Application
+#     runs-on: [self-hosted, Linux, X64]
+#     needs: docker-build-push
 
-    steps:
-      - name: Login to Docker Hub
-        env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-        run: |
-          echo "$DOCKER_PASSWORD" | docker login \
-            --username "$DOCKER_USERNAME" \
-            --password-stdin
+#     steps:
+#       - name: Login to Docker Hub
+#         env:
+#           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+#           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+#         run: |
+#           echo "$DOCKER_PASSWORD" | docker login \
+#             --username "$DOCKER_USERNAME" \
+#             --password-stdin
 
-      - name: Pull Latest Build
-        run: |
-          docker pull "${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}"
+#       - name: Pull Latest Build
+#         run: |
+#           docker pull "${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}"
 
-      - name: Stop and Remove Old Container
-        run: |
-          docker rm -f springboot-app || true
+#       - name: Stop and Remove Old Container
+#         run: |
+#           docker rm -f springboot-app || true
 
-      - name: Deploy New Container
-        run: |
-          docker run -d \
-            --name springboot-app \
-            --restart unless-stopped \
-            -p 8081:8081 \
-            "${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}"
+#       - name: Deploy New Container
+#         run: |
+#           docker run -d \
+#             --name springboot-app \
+#             --restart unless-stopped \
+#             -p 8081:8081 \
+#             "${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}"
 
-      - name: Application Health Check
-        run: |
-          echo "Checking Spring Boot application..."
+#       - name: Application Health Check
+#         run: |
+#           echo "Checking Spring Boot application..."
 
-          for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:8081/actuator/health; then
-              echo "Application is healthy!"
-              exit 0
-            fi
+#           for i in {1..30}; do
+#             if curl -fsS http://127.0.0.1:8081/actuator/health; then
+#               echo "Application is healthy!"
+#               exit 0
+#             fi
 
-            echo "Waiting for application... Attempt $i"
-            sleep 5
-          done
+#             echo "Waiting for application... Attempt $i"
+#             sleep 5
+#           done
 
-          echo "Application health check failed!"
-          docker logs springboot-app
-          exit 1
+#           echo "Application health check failed!"
+#           docker logs springboot-app
+#           exit 1
 
   # JOB 4: Cleanup Old Docker Images
   cleanup:
     name: Docker Image Cleanup
     runs-on: [self-hosted, Linux, X64]
-    needs: deploy
+   # needs: deploy
     if: success()
 
     steps:
