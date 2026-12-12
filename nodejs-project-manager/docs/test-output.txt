@@ -1,0 +1,172 @@
+
+> nodejs-project-manager@1.0.0 test
+> node --test
+
+TAP version 13
+# (node:449) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: health check and browser assets
+ok 1 - health check and browser assets
+  ---
+  duration_ms: 177.547785
+  type: 'test'
+  ...
+# Subtest: authentication is required and passwords are never returned
+ok 2 - authentication is required and passwords are never returned
+  ---
+  duration_ms: 175.142976
+  type: 'test'
+  ...
+# Subtest: registration validates email and password; duplicate email conflicts
+ok 3 - registration validates email and password; duplicate email conflicts
+  ---
+  duration_ms: 118.222229
+  type: 'test'
+  ...
+# Subtest: login uses password verification and sets HTTP-only cookie
+ok 4 - login uses password verification and sets HTTP-only cookie
+  ---
+  duration_ms: 198.302642
+  type: 'test'
+  ...
+# Subtest: logout revokes the server-side session
+ok 5 - logout revokes the server-side session
+  ---
+  duration_ms: 101.422499
+  type: 'test'
+  ...
+# Subtest: expired sessions are rejected
+ok 6 - expired sessions are rejected
+  ---
+  duration_ms: 93.825474
+  type: 'test'
+  ...
+# Subtest: cross-origin writes and non-JSON bodies are rejected
+ok 7 - cross-origin writes and non-JSON bodies are rejected
+  ---
+  duration_ms: 94.751042
+  type: 'test'
+  ...
+# Subtest: request size limit and security headers
+ok 8 - request size limit and security headers
+  ---
+  duration_ms: 101.599945
+  type: 'test'
+  ...
+# Subtest: project creation, update and owner membership
+ok 9 - project creation, update and owner membership
+  ---
+  duration_ms: 95.009136
+  type: 'test'
+  ...
+# Subtest: non-members cannot view project, tasks, members or activity
+ok 10 - non-members cannot view project, tasks, members or activity
+  ---
+  duration_ms: 101.014205
+  type: 'test'
+  ...
+# Subtest: owner can add registered users; members can collaborate but cannot change project settings
+ok 11 - owner can add registered users; members can collaborate but cannot change project settings
+  ---
+  duration_ms: 97.187581
+  type: 'test'
+  ...
+# Subtest: member additions reject unknown and duplicate users
+ok 12 - member additions reject unknown and duplicate users
+  ---
+  duration_ms: 105.445418
+  type: 'test'
+  ...
+# Subtest: owner cannot be removed; removed member loses access and tasks are unassigned
+ok 13 - owner cannot be removed; removed member loses access and tasks are unassigned
+  ---
+  duration_ms: 93.275325
+  type: 'test'
+  ...
+# Subtest: task create/read/update/delete and completed compatibility
+ok 14 - task create/read/update/delete and completed compatibility
+  ---
+  duration_ms: 105.079708
+  type: 'test'
+  ...
+# Subtest: task input rejects conflicting states, bad dates, blank titles and unknown fields
+ok 15 - task input rejects conflicting states, bad dates, blank titles and unknown fields
+  ---
+  duration_ms: 115.677461
+  type: 'test'
+  ...
+# Subtest: assignee must belong to the project
+ok 16 - assignee must belong to the project
+  ---
+  duration_ms: 97.258418
+  type: 'test'
+  ...
+# Subtest: pagination, text search, status and priority filters
+ok 17 - pagination, text search, status and priority filters
+  ---
+  duration_ms: 105.091255
+  type: 'test'
+  ...
+# Subtest: parameterized search treats SQL-like input as text
+ok 18 - parameterized search treats SQL-like input as text
+  ---
+  duration_ms: 100.278911
+  type: 'test'
+  ...
+# Subtest: comments and activity record actual writes
+ok 19 - comments and activity record actual writes
+  ---
+  duration_ms: 105.582364
+  type: 'test'
+  ...
+# Subtest: dashboard totals use member-visible tasks and UTC overdue dates
+ok 20 - dashboard totals use member-visible tasks and UTC overdue dates
+  ---
+  duration_ms: 125.580931
+  type: 'test'
+  ...
+# Subtest: project deletion cascades tasks, comments and activity
+ok 21 - project deletion cascades tasks, comments and activity
+  ---
+  duration_ms: 102.394633
+  type: 'test'
+  ...
+# Subtest: failed transactions roll back all writes
+ok 22 - failed transactions roll back all writes
+  ---
+  duration_ms: 91.541098
+  type: 'test'
+  ...
+# Subtest: SQLite persists tasks and sessions across application restart
+ok 23 - SQLite persists tasks and sessions across application restart
+  ---
+  duration_ms: 81.9303
+  type: 'test'
+  ...
+# Subtest: production sessions have Secure attribute
+ok 24 - production sessions have Secure attribute
+  ---
+  duration_ms: 47.681847
+  type: 'test'
+  ...
+# Subtest: rate limiter rejects repeated attempts
+ok 25 - rate limiter rejects repeated attempts
+  ---
+  duration_ms: 0.367814
+  type: 'test'
+  ...
+# Subtest: missing routes and empty updates return useful errors
+ok 26 - missing routes and empty updates return useful errors
+  ---
+  duration_ms: 100.173857
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2851.834286

@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      NODE_ENV: development
+      DB_PATH: /app/data/app.sqlite
+      HOST: 0.0.0.0
+      PORT: "3000"
+    volumes:
+      - app-data:/app/data
+    restart: unless-stopped
+volumes:
+  app-data:

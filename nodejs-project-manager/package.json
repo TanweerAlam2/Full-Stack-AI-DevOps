@@ -1,0 +1,15 @@
+{
+  "name": "nodejs-project-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-user project and task manager with persistent SQLite, sessions, REST API and browser UI.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {"node": ">=22.16.0"},
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "check": "node scripts/check.js"
+  }
+}

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TaskForge | Project workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="notice" role="alert" hidden></div>
+  <main id="auth-view" class="auth-layout">
+    <section class="intro">
+      <div class="wordmark"><span class="brand-icon">TF</span> TaskForge</div>
+      <p class="eyebrow">YOUR WORK, CONNECTED</p>
+      <h1>Move projects<br>from plan to done.</h1>
+      <p>A shared workspace for projects, tasks and the conversations that move them forward.</p>
+      <div class="intro-tags"><span>Projects</span><span>Team tasks</span><span>Activity</span></div>
+      <small>Self-hosted workspace · Your database, your deployment</small>
+    </section>
+    <section class="auth-card">
+      <h2 id="auth-heading">Welcome back</h2>
+      <p class="muted">Sign in to your project workspace.</p>
+      <div class="tabs" role="group" aria-label="Account action">
+        <button type="button" id="login-tab" class="active">Sign in</button>
+        <button type="button" id="register-tab">Create account</button>
+      </div>
+      <form id="auth-form">
+        <label id="name-label" hidden>Full name<input name="name" maxlength="100" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" maxlength="254" required autocomplete="email"></label>
+        <label>Password<input id="auth-password" name="password" type="password" minlength="12" maxlength="128" required autocomplete="current-password"></label>
+        <p class="hint">Use 12–128 characters. No accounts or passwords are preloaded.</p>
+        <button class="primary wide" type="submit" id="auth-submit">Sign in</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="wordmark"><span class="brand-icon">TF</span> TaskForge</div>
+      <p class="nav-label">WORKSPACE</p>
+      <button class="nav-item" id="all-tasks">All my projects</button>
+      <div class="nav-title"><p class="nav-label">PROJECTS</p><button class="icon-button" id="new-project" aria-label="Create project">+</button></div>
+      <nav id="project-list" aria-label="Projects"></nav>
+      <div class="sidebar-footer"><strong id="user-name"></strong><small id="user-email"></small><button id="logout" class="secondary">Sign out</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">PROJECT WORKSPACE</p><h1 id="page-title">All my projects</h1><p id="page-description" class="muted"></p></div>
+        <div class="actions"><button id="project-settings" class="secondary" hidden>Project settings</button><button id="new-task" class="primary">+ New task</button></div>
+      </header>
+      <section id="stats" class="stats" aria-label="Workspace totals"></section>
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Task board</h2><p class="muted" id="task-count">No tasks yet</p></div><button id="refresh" class="secondary">Refresh</button></div>
+        <form id="filters" class="filters">
+          <label class="search-label">Search<input type="search" id="search" name="q" maxlength="200" placeholder="Search task title or description"></label>
+          <label>Status<select id="status-filter"><option value="">All statuses</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></label>
+          <label>Priority<select id="priority-filter"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+          <button class="secondary" type="submit">Apply</button>
+        </form>
+        <div id="task-list" class="task-list"></div>
+        <div class="pagination"><button id="prev" class="secondary">Previous</button><span id="page-info"></span><button id="next" class="secondary">Next</button></div>
+      </section>
+      <p class="footnote">Only projects you belong to are shown. Workspace totals cover all your projects. Due dates use UTC.</p>
+    </main>
+  </div>
+
+  <dialog id="task-dialog">
+    <div class="dialog-heading"><h2 id="task-heading">New task</h2><button type="button" data-close="task-dialog" class="icon-button" aria-label="Close">×</button></div>
+    <form id="task-form">
+      <input type="hidden" name="id">
+      <label>Project<select name="project_id" id="task-project" required></select></label>
+      <label>Title<input name="title" maxlength="200" required></label>
+      <label>Description<textarea name="description" rows="3" maxlength="10000"></textarea></label>
+      <div class="form-grid">
+        <label>Status<select name="status"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></label>
+        <label>Priority<select name="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label>
+        <label>Due date<input type="date" name="due_date"></label>
+        <label>Assignee<select name="assignee_id" id="task-assignee"><option value="">Unassigned</option></select></label>
+      </div>
+      <div class="dialog-actions"><button type="button" id="delete-task" class="danger" hidden>Delete task</button><button type="submit" class="primary">Save task</button></div>
+    </form>
+    <section id="discussion" hidden><h3>Discussion</h3><div id="comments" class="comments"></div>
+      <form id="comment-form"><label>Add comment<textarea name="body" rows="2" maxlength="4000" required></textarea></label><button class="secondary" type="submit">Post comment</button></form>
+    </section>
+  </dialog>
+
+  <dialog id="project-dialog">
+    <div class="dialog-heading"><h2 id="project-heading">Create project</h2><button type="button" data-close="project-dialog" class="icon-button" aria-label="Close">×</button></div>
+    <form id="project-form">
+      <input type="hidden" name="id">
+      <label>Project name<input name="name" maxlength="120" required></label>
+      <label>Description<textarea name="description" rows="3" maxlength="4000"></textarea></label>
+      <div class="dialog-actions"><button class="primary" type="submit" id="save-project">Save project</button><button type="button" class="danger" id="delete-project" hidden>Delete project</button></div>
+    </form>
+    <section id="project-team" hidden><h3>Members</h3><div id="members"></div>
+      <form id="member-form"><label>Add registered user by email<input name="email" type="email" required></label><button class="secondary" type="submit">Add member</button></form>
+      <h3>Recent activity</h3><div id="activity" class="activity"></div>
+    </section>
+  </dialog>
+</body>
+</html>

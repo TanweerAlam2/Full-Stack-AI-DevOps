@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:///./insight_hub.db
+      ENVIRONMENT: docker
+    volumes:
+      - ./runtime:/app/runtime
