@@ -98,7 +98,7 @@ jobs:
           docker run -d \
             --name springboot-app \
             --restart unless-stopped \
-            -p 8082:8082 \
+            -p 8081:8081 \
             "${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}"
 
       - name: Application Health Check
@@ -106,7 +106,7 @@ jobs:
           echo "Checking Spring Boot application..."
 
           for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:8082/actuator/health; then
+            if curl -fsS http://127.0.0.1:8081/actuator/health; then
               echo "Application is healthy!"
               exit 0
             fi
