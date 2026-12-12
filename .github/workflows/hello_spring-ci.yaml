@@ -125,7 +125,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64]
    # needs: deploy
     if: success()
-
+    needs: docker-build-push
     steps:
       - name: Remove Old Application Image Tags
         env:
