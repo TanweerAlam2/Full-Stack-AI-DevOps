@@ -2,10 +2,10 @@
 name: Spring Boot App to Docker Hub
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+  push :
+    paths:
+        - "springboot-task-manager"
 
 
 jobs:
