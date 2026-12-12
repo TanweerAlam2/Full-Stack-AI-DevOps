@@ -9,5 +9,5 @@ WORKDIR /app
 RUN mkdir /app/data && chown -R app:app /app
 COPY --from=build --chown=app:app /build/target/task-manager-1.0.0.jar app.jar
 USER app
-EXPOSE 8080
+EXPOSE 8081
 ENTRYPOINT ["java","-jar","app.jar"]
