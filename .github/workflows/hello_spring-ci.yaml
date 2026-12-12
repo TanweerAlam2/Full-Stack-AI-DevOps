@@ -6,62 +6,57 @@ on:
     branches:
       - main
 
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout GitHub Repository
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      # 2. Setup Java 21
       - name: Setup JDK
         uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
           cache: maven
 
+      # 3. Build and Test using Maven
       - name: Build and Test (Maven)
-        working-directory: springboot-task-manager/springboot
+        working-directory: springboot-task-manager
         run: mvn -B clean verify
 
+      # 4. Upload Test Reports
       - name: Upload Test Reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: springboot-task-manager/springboot/target/surefire-reports
+          path: springboot-task-manager/target/surefire-reports/
+          if-no-files-found: ignore
 
-      - name: checkout code
-        uses: actions/upload-artifact@v4
-        
-
-      - name: setup JDK
-        uses: actions/setup-java@v5
-        with:
-            distribution: 'temurin'
-            java-version: '21'
-
-      - name: Build JAR for Docker
-        working-directory: springboot-task-manager/springboot
-        run: mvn -B clean package -DskipTests
-
+      # 5. Login to Docker Hub
       - name: Login to DockerHub
         uses: docker/login-action@v3
         with:
-            username: ${{ secrets.DOCKER_USERNAME }}
-            password: ${{ secrets.DOCKER_PASSWORD }}
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v6
-        with:
-           push: true
-           tags: user/app:latest
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
+      # 6. Build and Push Docker Image
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
-            context: springboot-task-manager/springboot
-            push: true
-            tags: |
-                ${{ secrets.DOCKER_USERNAME }}/springboot:latest
-                ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}
-                 ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.ref_name }}
+          context: ./springboot-task-manager
+          file: ./springboot-task-manager/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/springboot:latest
+            ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.ref_name }}
