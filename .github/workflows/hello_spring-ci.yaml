@@ -3,6 +3,8 @@ name: Hello Spring Boot App to Docker
 
 on:
   push:
+    branches:
+      - main
 
 jobs:
   build-test:
@@ -10,33 +12,56 @@ jobs:
 
     steps:
       - name: Checkout Code
-        run: echo ""
+        uses: actions/checkout@v4
 
       - name: Setup JDK
-        run: echo ""
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: maven
 
       - name: Build and Test (Maven)
-        run: echo ""
+        working-directory: springboot-task-manager/springboot
+        run: mvn -B clean verify
 
       - name: Upload Test Reports
-        run: echo ""
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: springboot-task-manager/springboot/target/surefire-reports
 
-  docker-build-push:
-    runs-on: ubuntu-latest
-    needs: build-test
+      - name: checkout code
+        uses: actions/upload-artifact@v4
+        
 
-    steps:
-      - name: Checkout Code
-        run: echo ""
-
-      - name: Setup JDK
-        run: echo ""
+      - name: setup JDK
+        uses: actions/setup-java@v5
+        with:
+            distribution: 'temurin'
+            java-version: '21'
 
       - name: Build JAR for Docker
-        run: echo ""
+        working-directory: springboot-task-manager/springboot
+        run: mvn -B clean package -DskipTests
 
       - name: Login to DockerHub
-        run: echo ""
+        uses: docker/login-action@v3
+        with:
+            username: ${{ secrets.DOCKER_USERNAME }}
+            password: ${{ secrets.DOCKER_PASSWORD }}
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+           push: true
+           tags: user/app:latest
 
       - name: Build and Push Docker Image
-        run: echo ""
+        uses: docker/build-push-action@v6
+        with:
+            context: springboot-task-manager/springboot
+            push: true
+            tags: |
+                ${{ secrets.DOCKER_USERNAME }}/springboot:latest
+                ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}
+                 ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.ref_name }}
