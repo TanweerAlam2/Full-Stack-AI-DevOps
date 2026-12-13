@@ -16,35 +16,44 @@ pipeline {
 
     stages {
 
-        // STAGE 1: Checkout Code
         stage('Checkout Code') {
             steps {
-                echo 'Checking out GitHub repository...'
+                echo 'Checking out GitHub source code...'
                 checkout scm
             }
         }
 
-        // STAGE 2: Node.js Build and Test
-        stage('Node.js Build and Test') {
+        stage('Verify Environment') {
+            steps {
+                sh '''
+                    echo "Node.js Version:"
+                    node --version
+
+                    echo "NPM Version:"
+                    npm --version
+
+                    echo "Docker Version:"
+                    docker --version
+                '''
+            }
+        }
+
+        stage('Install Dependencies') {
             steps {
                 dir("${APP_DIR}") {
-                    echo 'Checking Node.js and NPM versions...'
-
-                    sh '''
-                        node --version
-                        npm --version
-                    '''
-
-                    echo 'Installing dependencies...'
                     sh 'npm ci'
+                }
+            }
+        }
 
-                    echo 'Running application tests...'
+        stage('Run Tests') {
+            steps {
+                dir("${APP_DIR}") {
                     sh 'npm test --if-present'
                 }
             }
         }
 
-        // STAGE 3: Docker Build
         stage('Docker Build') {
             steps {
                 script {
@@ -52,22 +61,19 @@ pipeline {
                         script: 'git rev-parse --short HEAD',
                         returnStdout: true
                     ).trim()
-
-                    echo "Building Docker image: ${DOCKER_IMAGE}"
-
-                    sh """
-                        docker build \
-                            -t ${DOCKER_IMAGE}:latest \
-                            -t ${DOCKER_IMAGE}:${IMAGE_TAG} \
-                            -f ${APP_DIR}/Dockerfile \
-                            ${APP_DIR}
-                    """
                 }
+
+                sh '''
+                    docker build \
+                      -t "$DOCKER_IMAGE:latest" \
+                      -t "$DOCKER_IMAGE:$IMAGE_TAG" \
+                      -f "$APP_DIR/Dockerfile" \
+                      "$APP_DIR"
+                '''
             }
         }
 
-        // STAGE 4: Docker Hub Login
-        stage('Docker Hub Login') {
+        stage('Docker Hub Login and Push') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -78,22 +84,13 @@ pipeline {
                 ]) {
                     sh '''
                         echo "$DOCKER_PASS" | docker login \
-                            -u "$DOCKER_USER" \
-                            --password-stdin
+                          -u "$DOCKER_USER" \
+                          --password-stdin
+
+                        docker push "$DOCKER_IMAGE:latest"
+                        docker push "$DOCKER_IMAGE:$IMAGE_TAG"
                     '''
                 }
-            }
-        }
-
-        // STAGE 5: Docker Hub Push
-        stage('Docker Build and Push') {
-            steps {
-                echo 'Pushing images to Docker Hub...'
-
-                sh """
-                    docker push ${DOCKER_IMAGE}:latest
-                    docker push ${DOCKER_IMAGE}:${IMAGE_TAG}
-                """
             }
         }
     }
@@ -101,8 +98,8 @@ pipeline {
     post {
         success {
             echo 'SUCCESS: Node.js CI/CD Pipeline completed!'
-            echo "Docker Image: ${DOCKER_IMAGE}:latest"
-            echo "Docker Tag: ${IMAGE_TAG}"
+            echo "Docker image: ${DOCKER_IMAGE}:latest"
+            echo "Docker tag: ${IMAGE_TAG}"
         }
 
         failure {
@@ -111,7 +108,6 @@ pipeline {
 
         always {
             sh 'docker logout || true'
-            echo 'Pipeline execution completed.'
         }
     }
 }
