@@ -9,8 +9,8 @@ pipeline {
     }
 
     environment {
-        APP_DIR = 'insight_hub'
         DOCKER_IMAGE = 'tanweerkhan/insight_hub'
+        APP_DIR = 'insight_hub'
         DOCKER_CREDENTIALS = 'dockerhub-credentials'
     }
 
@@ -59,49 +59,62 @@ pipeline {
 
         // STAGE 5: Docker Build
         stage('Docker Build') {
-    steps {
-        script {
-            env.IMAGE_TAG = sh(
-                script: 'git rev-parse --short HEAD',
-                returnStdout: true
-            ).trim()
+            steps {
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+
+                sh '''
+                    set -e
+
+                    echo "Building Insight Hub Docker Image..."
+                    echo "Image: $DOCKER_IMAGE"
+                    echo "Tag: $IMAGE_TAG"
+                    echo "App Directory: $APP_DIR"
+
+                    docker build --no-cache \
+                      -t "$DOCKER_IMAGE:latest" \
+                      -t "$DOCKER_IMAGE:$IMAGE_TAG" \
+                      -f "$APP_DIR/Dockerfile" \
+                      "$APP_DIR"
+
+                    docker images "$DOCKER_IMAGE"
+                '''
+            }
         }
 
-        sh '''
-            set -e
-            echo "Building Docker image..."
-            docker build \
-              -t "$DOCKER_IMAGE:latest" \
-              -t "$DOCKER_IMAGE:$IMAGE_TAG" \
-              -f "$APP_DIR/Dockerfile" \
-              "$APP_DIR"
+        // STAGE 6: Docker Hub Push
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                        set -e
 
-            docker images "$DOCKER_IMAGE"
-        '''
-    }
-}
+                        echo "$DOCKER_PASS" | docker login \
+                          -u "$DOCKER_USER" \
+                          --password-stdin
 
-stage('Docker Hub Push') {
-    steps {
-        withCredentials([
-            usernamePassword(
-                credentialsId: 'dockerhub-credentials',
-                usernameVariable: 'DOCKER_USER',
-                passwordVariable: 'DOCKER_PASS'
-            )
-        ]) {
-            sh '''
-                set -e
+                        echo "Pushing Insight Hub latest image..."
 
-                echo "$DOCKER_PASS" | docker login \
-                  -u "$DOCKER_USER" \
-                  --password-stdin
+                        docker push "$DOCKER_IMAGE:latest"
 
-                docker push "$DOCKER_IMAGE:latest"
-                docker push "$DOCKER_IMAGE:$IMAGE_TAG"
+                        echo "Pushing versioned image..."
 
-                docker logout
-            '''
+                        docker push "$DOCKER_IMAGE:$IMAGE_TAG"
+
+                        docker logout
+                    '''
+                }
+            }
         }
     }
 }
