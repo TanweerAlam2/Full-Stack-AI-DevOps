@@ -1,15 +1,19 @@
-name: Second CI
+
+name: Node.js Project CI-CD Pipeline
 
 on:
-  push:
-    # path: ""
   workflow_dispatch:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+  push:
+    paths:
+      - "nodejs-project-manager/**"
+      - ".github/workflows/hello_node_ci.yaml"
 
+jobs:
+
+  # JOB 1: Node.js Build and Test
   build-test:
+    name: Node.js Build and Test
     runs-on: ubuntu-latest
 
     steps:
@@ -19,17 +23,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-           node-version: '25'
+          node-version: '25'
+          cache: npm
+          cache-dependency-path: nodejs-project-manager/package-lock.json
 
       - name: Install Dependencies
-        working-directory:  nodejs-project-manager
+        working-directory: nodejs-project-manager
         run: npm ci
 
-      - name: Run Tests (If any)
-        working-directory:  nodejs-project-manager
+      - name: Run Tests
+        working-directory: nodejs-project-manager
         run: npm test --if-present
 
+  # JOB 2: Docker Build and Push
   docker-build-push:
+    name: Docker Build and Push
     runs-on: ubuntu-latest
     needs: build-test
 
@@ -40,13 +48,15 @@ jobs:
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
-             username: ${{ secrets.DOCKER_USERNAME }}
-             password: ${{ secrets.DOCKER_PASSWORD }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
-          context: nodejs-project-manager
+          context: ./nodejs-project-manager
+          file: ./nodejs-project-manager/Dockerfile
           push: true
-          tags: ${{ secrets.DOCKER_USERNAME }}/nodejs-project-manager:latest
-      
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/nodejs-project-manager:latest
+            ${{ secrets.DOCKER_USERNAME }}/nodejs-project-manager:${{ github.sha }}
