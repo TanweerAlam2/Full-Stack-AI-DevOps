@@ -5,12 +5,15 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
-        skipDefaultCheckout(true)
+        buildDiscarder(logRotator(
+            numToKeepStr: '10'
+        ))
     }
 
     environment {
-        APP_DIR = 'nodejs-project-manager'
-        DOCKER_IMAGE = 'tanweerkhan/nodejs-project-manager'
+        APP_NAME = 'insight-hub'
+        APP_DIR = 'insight_hub'
+        DOCKER_IMAGE = 'tanweerkhan/insight_hub'
         DOCKER_CREDENTIALS = 'dockerhub-credentials'
     }
 
@@ -18,22 +21,19 @@ pipeline {
 
         stage('Checkout Code') {
             steps {
-                echo 'Checking out GitHub source code...'
                 checkout scm
+                echo 'InsightHub source code checked out successfully.'
             }
         }
 
         stage('Verify Environment') {
             steps {
                 sh '''
-                    echo "Node.js Version:"
-                    node --version
-
-                    echo "NPM Version:"
-                    npm --version
-
-                    echo "Docker Version:"
+                    echo "Checking build environment..."
+                    python3 --version
+                    pip3 --version
                     docker --version
+                    git --version
                 '''
             }
         }
@@ -41,39 +41,54 @@ pipeline {
         stage('Install Dependencies') {
             steps {
                 dir("${APP_DIR}") {
-                    sh 'npm ci'
+                    sh '''
+                        python3 -m venv venv
+                        . venv/bin/activate
+                        python -m pip install --upgrade pip
+                        pip install -e ".[dev]"
+                    '''
                 }
             }
         }
 
-        stage('Run Tests') {
+        stage('Python Tests') {
             steps {
                 dir("${APP_DIR}") {
-                    sh 'npm test --if-present'
+                    sh '''
+                        . venv/bin/activate
+                        python -m pytest -v
+                    '''
                 }
             }
         }
 
         stage('Docker Build') {
             steps {
-                script {
-                    env.IMAGE_TAG = sh(
-                        script: 'git rev-parse --short HEAD',
-                        returnStdout: true
-                    ).trim()
-                }
-
                 sh '''
-                    docker build \
-                      -t "$DOCKER_IMAGE:latest" \
-                      -t "$DOCKER_IMAGE:$IMAGE_TAG" \
-                      -f "$APP_DIR/Dockerfile" \
-                      "$APP_DIR"
+                    docker build --no-cache \
+                      -t ${DOCKER_IMAGE}:latest \
+                      -t ${DOCKER_IMAGE}:${BUILD_NUMBER} \
+                      -f ${APP_DIR}/Dockerfile \
+                      ${APP_DIR}
                 '''
             }
         }
 
-        stage('Docker Hub Login and Push') {
+        stage('Docker Image Scan') {
+            steps {
+                sh '''
+                    if command -v trivy >/dev/null 2>&1; then
+                        trivy image --exit-code 1 \
+                          --severity CRITICAL \
+                          ${DOCKER_IMAGE}:latest
+                    else
+                        echo "WARNING: Trivy is not installed. Skipping image scan."
+                    fi
+                '''
+            }
+        }
+
+        stage('Docker Hub Login') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -84,30 +99,36 @@ pipeline {
                 ]) {
                     sh '''
                         echo "$DOCKER_PASS" | docker login \
-                          -u "$DOCKER_USER" \
-                          --password-stdin
-
-                        docker push "$DOCKER_IMAGE:latest"
-                        docker push "$DOCKER_IMAGE:$IMAGE_TAG"
+                          -u "$DOCKER_USER" --password-stdin
                     '''
                 }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                sh '''
+                    docker push ${DOCKER_IMAGE}:latest
+                    docker push ${DOCKER_IMAGE}:${BUILD_NUMBER}
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'SUCCESS: Node.js CI/CD Pipeline completed!'
-            echo "Docker image: ${DOCKER_IMAGE}:latest"
-            echo "Docker tag: ${IMAGE_TAG}"
+            echo 'SUCCESS: InsightHub pipeline completed successfully.'
         }
 
         failure {
-            echo 'FAILED: Check Jenkins Console Output.'
+            echo 'FAILED: Check Jenkins console output for errors.'
         }
 
         always {
-            sh 'docker logout || true'
+            sh '''
+                docker logout || true
+            '''
+            echo 'InsightHub pipeline execution completed.'
         }
     }
 }
