@@ -16,7 +16,7 @@ jobs:
 
   # JOB 1: Maven Build and Test
   build-test:
-    name: Maven Build and Test
+    name: Maven Build and  TanweerTest
     runs-on: ubuntu-latest
 
     steps:
