@@ -5,11 +5,12 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
     }
 
     environment {
         APP_DIR = 'nodejs-project-manager'
-        DOCKER_IMAGE = 'nodejs-project-manager'
+        DOCKER_IMAGE = 'tanweerkhan/nodejs-project-manager'
         DOCKER_CREDENTIALS = 'dockerhub-credentials'
     }
 
@@ -18,24 +19,16 @@ pipeline {
         // STAGE 1: Checkout Code
         stage('Checkout Code') {
             steps {
-                echo 'Checking out source code from GitHub...'
+                echo 'Checking out GitHub repository...'
                 checkout scm
             }
         }
 
         // STAGE 2: Node.js Build and Test
         stage('Node.js Build and Test') {
-            when {
-                anyOf {
-                    changeset "nodejs-project-manager/**"
-                    changeset ".github/workflows/hello_node_ci.yaml"
-                }
-            }
-
             steps {
                 dir("${APP_DIR}") {
-
-                    echo 'Checking Node.js version...'
+                    echo 'Checking Node.js and NPM versions...'
 
                     sh '''
                         node --version
@@ -43,11 +36,9 @@ pipeline {
                     '''
 
                     echo 'Installing dependencies...'
-
                     sh 'npm ci'
 
                     echo 'Running application tests...'
-
                     sh 'npm test --if-present'
                 }
             }
@@ -55,28 +46,19 @@ pipeline {
 
         // STAGE 3: Docker Build
         stage('Docker Build') {
-            when {
-                anyOf {
-                    changeset "nodejs-project-manager/**"
-                    changeset ".github/workflows/hello_node_ci.yaml"
-                }
-            }
-
             steps {
                 script {
                     env.IMAGE_TAG = sh(
-                        script: 'git rev-parse HEAD',
+                        script: 'git rev-parse --short HEAD',
                         returnStdout: true
                     ).trim()
 
-                    env.DOCKER_USERNAME = 'YOUR_DOCKERHUB_USERNAME'
-
-                    echo 'Building Docker image...'
+                    echo "Building Docker image: ${DOCKER_IMAGE}"
 
                     sh """
                         docker build \
-                            -t ${DOCKER_USERNAME}/${DOCKER_IMAGE}:latest \
-                            -t ${DOCKER_USERNAME}/${DOCKER_IMAGE}:${IMAGE_TAG} \
+                            -t ${DOCKER_IMAGE}:latest \
+                            -t ${DOCKER_IMAGE}:${IMAGE_TAG} \
                             -f ${APP_DIR}/Dockerfile \
                             ${APP_DIR}
                     """
@@ -86,13 +68,6 @@ pipeline {
 
         // STAGE 4: Docker Hub Login
         stage('Docker Hub Login') {
-            when {
-                anyOf {
-                    changeset "nodejs-project-manager/**"
-                    changeset ".github/workflows/hello_node_ci.yaml"
-                }
-            }
-
             steps {
                 withCredentials([
                     usernamePassword(
@@ -110,37 +85,28 @@ pipeline {
             }
         }
 
-        // STAGE 5: Docker Push
+        // STAGE 5: Docker Hub Push
         stage('Docker Build and Push') {
-            when {
-                anyOf {
-                    changeset "nodejs-project-manager/**"
-                    changeset ".github/workflows/hello_node_ci.yaml"
-                }
-            }
-
             steps {
-                script {
-                    def image = "${DOCKER_USERNAME}/${DOCKER_IMAGE}"
+                echo 'Pushing images to Docker Hub...'
 
-                    echo 'Pushing Docker images to Docker Hub...'
-
-                    sh """
-                        docker push ${image}:latest
-                        docker push ${image}:${IMAGE_TAG}
-                    """
-                }
+                sh """
+                    docker push ${DOCKER_IMAGE}:latest
+                    docker push ${DOCKER_IMAGE}:${IMAGE_TAG}
+                """
             }
         }
     }
 
     post {
         success {
-            echo 'CI/CD Pipeline completed successfully!'
+            echo 'SUCCESS: Node.js CI/CD Pipeline completed!'
+            echo "Docker Image: ${DOCKER_IMAGE}:latest"
+            echo "Docker Tag: ${IMAGE_TAG}"
         }
 
         failure {
-            echo 'CI/CD Pipeline failed. Check Jenkins console output.'
+            echo 'FAILED: Check Jenkins Console Output.'
         }
 
         always {
