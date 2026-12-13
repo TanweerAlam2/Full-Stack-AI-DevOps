@@ -1,0 +1,77 @@
+
+name: Python Project CI-CD Pipeline
+
+on:
+  push:
+    paths:
+      - "insight_hub/**"
+      - ".github/workflows/hello_python_ci.yaml"
+  workflow_dispatch:
+
+jobs:
+
+  # JOB 1: Python Build and Test
+  build-test:
+    name: Python Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Dependencies
+        working-directory: insight_hub
+        run: |
+          python -m pip install --upgrade pip
+
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+          pip install pytest
+
+      - name: Run Python Tests
+        working-directory: insight_hub
+        run: |
+          if [ -d tests ] || find . -maxdepth 2 -type f -name 'test_*.py' | grep -q .; then
+            pytest -v
+          else
+            echo "No Python test files found. Skipping tests."
+          fi
+
+      - name: Python Syntax Check
+        working-directory: insight_hub
+        run: |
+          python -m compileall -q .
+          echo "Python syntax validation successful!"
+
+  # JOB 2: Docker Build and Push
+  docker-build-push:
+    name: Docker Build and Push
+    runs-on: ubuntu-latest
+    needs: build-test
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./insight_hub
+          file: ./insight_hub/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/insight-hub:latest
+            ${{ secrets.DOCKER_USERNAME }}/insight-hub:${{ github.sha }}
