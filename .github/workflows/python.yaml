@@ -3,7 +3,7 @@ name: Python Project CI-CD Pipeline App to Docker tanweerAli
 
 on:
     push:
-    #workflow_dispatch:
+    workflow_dispatch:
 
 jobs:
 
