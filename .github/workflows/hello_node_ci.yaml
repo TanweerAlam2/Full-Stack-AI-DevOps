@@ -1,0 +1,23 @@
+name: Second CI
+
+on:
+  push:
+    # path: ""
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        run: echo ""
+
+      - name: Setup Node.js
+        run: echo ""
+
+      - name: Install Dependencies
+        run: echo ""

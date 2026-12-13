@@ -1,0 +1,9 @@
+com\example\taskmanager\TaskManagerApplication.class
+com\example\taskmanager\TaskRequest.class
+com\example\taskmanager\Task.class
+com\example\taskmanager\TaskService.class
+com\example\taskmanager\TaskController.class
+com\example\taskmanager\TaskStatus.class
+com\example\taskmanager\ApiExceptionHandler.class
+com\example\taskmanager\TaskController$TaskPage.class
+com\example\taskmanager\TaskRepository.class
