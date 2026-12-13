@@ -32,3 +32,17 @@ include = ["insight_hub*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+
+
+dependencies = [
+    "fastapi",
+    "sqlalchemy",
+    "pydantic-settings",
+    "httpx"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest"
+]
