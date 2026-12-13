@@ -1,54 +1,45 @@
 
-name: Insight Hub Complete CI-CD
+name: Spring Boot Complete CI-CD 
 
 on:
   workflow_dispatch:
 
   push:
-    branches:
-      - main
     paths:
-      - "insight_hub/**"
-      - ".github/workflows/insight-hub-ci-cd.yml"
+      - "springboot-task-manager/**"
+      - ".github/workflows/springboot-cicd.yml"
 
 permissions:
   contents: read
 
 jobs:
 
-  # JOB 1: Python Build and Test
+  # JOB 1: Maven Build and Test
   build-test:
-    name: Python Build and Test
+    name: Maven Build and Test
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Python 3.12
-        uses: actions/setup-python@v5
+      - name: Setup JDK 21
+        uses: actions/setup-java@v5
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: insight_hub/pyproject.toml
+          distribution: temurin
+          java-version: '21'
+          cache: maven
 
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip
-
-      - name: Install Project Dependencies
-        working-directory: insight_hub
-        run: python -m pip install -e ".[dev]"
-
-      - name: Run Pytest
-        working-directory: insight_hub
-        run: python -m pytest -v --tb=short
+      - name: Maven Clean Verify
+        working-directory: springboot-task-manager
+        run: mvn -B clean verify
 
       - name: Upload Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: insight-hub-test-reports
-          path: insight_hub/test-results/
+          name: test-reports
+          path: springboot-task-manager/target/surefire-reports/
           if-no-files-found: ignore
 
   # JOB 2: Docker Build and Push
@@ -61,9 +52,6 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
@@ -73,92 +61,11 @@ jobs:
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
-          context: ./insight_hub
-          file: ./insight_hub/Dockerfile
+          context: ./springboot-task-manager
+          file: ./springboot-task-manager/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/insight-hub:latest
-            ${{ secrets.DOCKER_USERNAME }}/insight-hub:${{ github.sha }}
-            ${{ secrets.DOCKER_USERNAME }}/insight-hub:${{ github.ref_name }}
+            ${{ secrets.DOCKER_USERNAME }}/springboot:latest
+            ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/springboot:${{ github.ref_name }}
 
-  # JOB 3: Deploy on Ubuntu Self-hosted Runner
-  deploy:
-    name: Deploy Insight Hub Application
-    runs-on: [self-hosted, Linux, X64]
-    needs: docker-build-push
-
-    steps:
-      - name: Login to Docker Hub
-        env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-        run: |
-          echo "$DOCKER_PASSWORD" | docker login \
-            --username "$DOCKER_USERNAME" \
-            --password-stdin
-
-      - name: Pull Latest Build
-        run: |
-          docker pull "${{ secrets.DOCKER_USERNAME }}/insight-hub:${{ github.sha }}"
-
-      - name: Stop and Remove Old Container
-        run: |
-          docker rm -f insight-hub-app || true
-
-      - name: Deploy New Container
-        run: |
-          docker run -d \
-            --name insight-hub-app \
-            --restart unless-stopped \
-            -p 8000:8000 \
-            "${{ secrets.DOCKER_USERNAME }}/insight-hub:${{ github.sha }}"
-
-      - name: Application Health Check
-        run: |
-          echo "Checking Insight Hub application..."
-
-          for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:8000/api/v1/health; then
-              echo "Insight Hub is healthy!"
-              exit 0
-            fi
-
-            echo "Waiting for application... Attempt $i"
-            sleep 5
-          done
-
-          echo "Application health check failed!"
-          docker logs insight-hub-app
-          exit 1
-
-  # JOB 4: Docker Image Cleanup
-  cleanup:
-    name: Docker Image Cleanup
-    runs-on: [self-hosted, Linux, X64]
-    needs: deploy
-    if: success()
-
-    steps:
-      - name: Remove Old Application Image Tags
-        env:
-          IMAGE: ${{ secrets.DOCKER_USERNAME }}/insight-hub
-          CURRENT_SHA: ${{ github.sha }}
-          CURRENT_BRANCH: ${{ github.ref_name }}
-        run: |
-          echo "Cleaning old Insight Hub images..."
-
-          while IFS= read -r image; do
-            [ -z "$image" ] && continue
-
-            case "$image" in
-              "$IMAGE:latest"|"$IMAGE:$CURRENT_SHA"|"$IMAGE:$CURRENT_BRANCH")
-                echo "Keeping $image"
-                ;;
-              *)
-                echo "Removing old image: $image"
-                docker image rm "$image" || true
-                ;;
-            esac
-          done < <(docker image ls "$IMAGE" --format '{{.Repository}}:{{.Tag}}')
-
-          echo "Docker cleanup completed!"
