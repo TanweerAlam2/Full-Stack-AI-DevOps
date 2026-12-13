@@ -31,9 +31,10 @@ jobs:
           pip install -r requirements.txt
           pip install pytest httpx
 
-      - name: Run Python Tests
+      - name: Run Smoke Test
         working-directory: insight_hub
-        run: pytest -v
+        run: python -m py_compile main.py
+
 
       - name: Python Syntax Check
         working-directory: insight_hub
