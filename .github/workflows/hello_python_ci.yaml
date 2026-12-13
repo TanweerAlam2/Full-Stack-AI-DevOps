@@ -73,5 +73,5 @@ jobs:
           file: ./insight_hub/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/insight-hub:latest
-            ${{ secrets.DOCKER_USERNAME }}/insight-hub:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/insight_hub:latest
+            ${{ secrets.DOCKER_USERNAME }}/insight_hub:${{ github.sha }}
