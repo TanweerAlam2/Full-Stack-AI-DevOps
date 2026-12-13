@@ -25,18 +25,9 @@ jobs:
         working-directory: insight_hub
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest fastapi sqlalchemy httpx pydantic-settings
+          python -m pip install -e ".[dev]"
 
-      - name: Verify Installation
-        working-directory: insight_hub
-        run: |
-          python --version
-          python -m pip show pytest
-          python -m pip show fastapi
-          python -m pip show sqlalchemy
-
-      - name: Run Tests
-    
+      - name: Run Unit Tests
         working-directory: insight_hub
         run: |
           python -m pytest -v --tb=short

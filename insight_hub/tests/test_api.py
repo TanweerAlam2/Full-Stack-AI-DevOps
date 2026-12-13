@@ -1,13 +1,27 @@
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from insight_hub.db import Base, get_db
 from insight_hub.main import app
+from insight_hub import models  # Register Metric model before create_all
 
-engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
-TestingSession = sessionmaker(bind=engine)
-Base.metadata.create_all(engine)
+engine = create_engine(
+    "sqlite://",
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+
+TestingSession = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+    expire_on_commit=False,
+)
+
+Base.metadata.create_all(bind=engine)
 
 
 def override_get_db():
@@ -37,8 +51,10 @@ def test_create_and_list_metric():
         "expenses": 400,
         "headcount": 5,
     }
+
     created = client.post("/api/v1/metrics", json=payload)
     assert created.status_code == 201
+
     listed = client.get("/api/v1/metrics")
     assert listed.status_code == 200
     assert any(row["branch"] == "Test" for row in listed.json())
