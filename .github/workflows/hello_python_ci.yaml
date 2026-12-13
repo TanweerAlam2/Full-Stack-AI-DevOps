@@ -28,21 +28,12 @@ jobs:
         working-directory: insight_hub
         run: |
           python -m pip install --upgrade pip
-
-          if [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          fi
-
-          pip install pytest
+          pip install -r requirements.txt
+          pip install pytest httpx
 
       - name: Run Python Tests
         working-directory: insight_hub
-        run: |
-          if [ -d tests ] || find . -maxdepth 2 -type f -name 'test_*.py' | grep -q .; then
-            pytest -v
-          else
-            echo "No Python test files found. Skipping tests."
-          fi
+        run: pytest -v
 
       - name: Python Syntax Check
         working-directory: insight_hub
